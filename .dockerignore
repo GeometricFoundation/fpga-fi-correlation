@@ -1,0 +1,5 @@
+tests/
+*.pyc
+__pycache__/
+.git
+correlation_results/

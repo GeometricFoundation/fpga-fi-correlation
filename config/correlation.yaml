@@ -1,0 +1,11 @@
+correlation:
+  confidence_level: 0.95
+  min_sample_size: 30
+certification:
+  correlation: {pearson_r_min: 0.85, spearman_rho_min: 0.80}
+  agreement: {mae_max_pct: 1.0, ba_bias_max_pct: 1.0}
+  regression: {slope_deviation_max: 0.15, r_squared_min: 0.80}
+facilities:
+  lansce: {name: "LANSCE", location: "Los Alamos, NM", particle: "neutron", energy_mev: 14}
+  chip: {name: "CHiP", location: "CERN, Geneva", particle: "proton", energy_mev: 230}
+dashboard: {host: "0.0.0.0", port: 8081}
