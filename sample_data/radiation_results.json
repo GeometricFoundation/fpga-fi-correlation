@@ -1,8 +1,10 @@
-{"metadata":{"notice":"Simulated data for demonstration only. No beam test was performed to obtain these values.","synthetic":true,"facility":"None (simulated example)","particle_type":"neutron","energy_mev":14,"total_fluence":1.2e11},"beam_runs":[
-{"run_id":"rad_001","target_core":"riscv-rv32i","platform":"vivado-zynq","device":"xc7z020","fluence_neutrons_per_cm2":2e10,"seus_observed":342,"seus_detected":340,"measured_cross_section_cm2":1.71e-08,"area_overhead_pct":3.3,"detection_latency_us":1.1},
-{"run_id":"rad_002","target_core":"riscv-rv32i","platform":"yosys-ice40","device":"ice40-hx8k","fluence_neutrons_per_cm2":2e10,"seus_observed":298,"seus_detected":296,"measured_cross_section_cm2":1.49e-08,"area_overhead_pct":5.1,"detection_latency_us":1.3},
-{"run_id":"rad_003","target_core":"riscv-rv32i","platform":"quartus-cyclone","device":"5CSEMA5F31C6","fluence_neutrons_per_cm2":2e10,"seus_observed":315,"seus_detected":313,"measured_cross_section_cm2":1.58e-08,"area_overhead_pct":4.0,"detection_latency_us":1.4},
-{"run_id":"rad_004","target_core":"picorv32","platform":"vivado-zynq","device":"xc7z020","fluence_neutrons_per_cm2":2e10,"seus_observed":189,"seus_detected":188,"measured_cross_section_cm2":9.45e-09,"area_overhead_pct":2.2,"detection_latency_us":0.9},
-{"run_id":"rad_005","target_core":"ibex","platform":"quartus-cyclone","device":"5CSEMA5F31C6","fluence_neutrons_per_cm2":2e10,"seus_observed":276,"seus_detected":268,"measured_cross_section_cm2":1.38e-08,"area_overhead_pct":4.5,"detection_latency_us":2.1},
-{"run_id":"rad_006","target_core":"vexriscv","platform":"vivado-zynq","device":"xc7z020","fluence_neutrons_per_cm2":2e10,"seus_observed":321,"seus_detected":319,"measured_cross_section_cm2":1.61e-08,"area_overhead_pct":2.9,"detection_latency_us":1.0}
-]}
+{
+  "kind": "beam",
+  "data_origin": "synthetic_example",
+  "notice": "Invented numbers that show the file format. No beam test was performed.",
+  "designs": [
+    {"design": "example-a", "upsets": 1500, "failures": 186, "fluence_per_cm2": 1.0e11},
+    {"design": "example-b", "upsets": 60, "failures": 2, "fluence_per_cm2": 1.0e11},
+    {"design": "example-c", "upsets": 800, "failures": 136, "fluence_per_cm2": 1.0e11}
+  ]
+}
