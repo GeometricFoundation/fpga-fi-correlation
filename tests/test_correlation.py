@@ -1,30 +1,76 @@
-#!/usr/bin/env python3
-"""Golden-Run Correlation Tests"""
-import json,os,sys,tempfile;from pathlib import Path;import numpy as np;import pytest
-sys.path.insert(0,os.path.dirname(__file__)+"/..")
-from statistical_analysis import pearson_correlation,spearman_correlation,mean_absolute_error,root_mean_square_error,bland_altman_analysis,confidence_interval_95,regression_analysis,kolmogorov_smirnov_test,cohens_d_effect_size
-from data_schemas import validate_data,SimulatedResultSchema,RadiationResultSchema
+"""Run with: python -m unittest discover -s tests -v"""
+import copy
+import json
+import sys
+import unittest
+from pathlib import Path
 
-class TestStats:
-    def test_pearson(self): r,p=pearson_correlation(np.array([99.5,99.6,99.7]),np.array([99.4,99.5,99.6]));assert r>0.99
-    def test_mae(self): assert mean_absolute_error(np.array([99.5,99.7]),np.array([99.3,99.5]))==pytest.approx(0.2,abs=0.01)
-    def test_rmse_zero(self): assert root_mean_square_error(np.array([1.0,2.0]),np.array([1.0,2.0]))==0.0
-    def test_ba(self): ba=bland_altman_analysis(np.array([99.5,99.7,99.9]),np.array([99.4,99.6,99.8]));assert abs(ba["mean_diff"])<0.5
-    def test_ci(self): ci=confidence_interval_95(np.random.default_rng(42).normal(0,1,100));assert ci["lower"]<ci["upper"]
-    def test_ks_same(self): _,p=kolmogorov_smirnov_test(np.random.default_rng(42).normal(0,1,100),np.random.default_rng(43).normal(0,1,100));assert p>0.05
-    def test_cohens(self): d=cohens_d_effect_size(np.array([99.5,99.6,99.7]),np.array([99.4,99.5,99.6]));assert abs(d)<1.0
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 
-class TestSchemas:
-    def test_sim_ok(self): assert validate_data({"metadata":{"framework_version":"2.4.1","timestamp":"t"},"campaigns":[]},SimulatedResultSchema)
-    def test_rad_ok(self): assert validate_data({"metadata":{"facility":"LANSCE","particle_type":"n","energy_mev":14},"beam_runs":[]},RadiationResultSchema)
-    def test_sim_fail(self): pytest.raises(ValueError,validate_data,{"metadata":{}},SimulatedResultSchema,"x")
+from correlation_engine import compare  # noqa: E402
+from report_generator import markdown  # noqa: E402
+from statistical_analysis import difference_interval, poisson_interval, wilson  # noqa: E402
 
-class TestEngine:
-    def test_full(self):
-        sd=Path(__file__).parent.parent/"sample_data"
-        if not (sd/"simulated_results.json").exists(): pytest.skip("No sample data")
-        from correlation_engine import Engine
-        with tempfile.TemporaryDirectory() as d:
-            r=Engine(str(sd/"simulated_results.json"),str(sd/"radiation_results.json"),d).run()
-            assert r["certification_assessment"]["overall_verdict"] in ["CERTIFICATION_READY","PASS","CONDITIONAL_PASS","MARGINAL","NOT_READY"]
-if __name__=="__main__": pytest.main([__file__,"-v"])
+
+def sample(name):
+    return json.loads((ROOT / "sample_data" / name).read_text(encoding="utf-8"))
+
+
+class Stats(unittest.TestCase):
+    def test_wilson_with_zero_events(self):
+        lo, hi = wilson(0, 100)
+        self.assertEqual(lo, 0)
+        self.assertAlmostEqual(hi, 0.0370, places=4)
+
+    def test_poisson_matches_published_values(self):
+        for k, lo, hi in ((0, 0, 3.689), (1, 0.025, 5.572), (10, 4.795, 18.390)):
+            a, b = poisson_interval(k)
+            self.assertAlmostEqual(a, lo, places=3)
+            self.assertAlmostEqual(b, hi, places=3)
+
+    def test_newcombe_published_example(self):
+        lo, hi = difference_interval(56, 70, 48, 80)  # Newcombe 1998, case (a), method 10
+        self.assertAlmostEqual(lo, 0.0524, places=4)
+        self.assertAlmostEqual(hi, 0.3339, places=4)
+
+
+class Engine(unittest.TestCase):
+    def setUp(self):
+        self.inj, self.beam = sample("simulated_results.json"), sample("radiation_results.json")
+
+    def test_three_possible_results(self):
+        r = compare(self.inj, self.beam)
+        self.assertEqual([d["result"] for d in r["designs"]],
+                         ["EQUIVALENT_WITHIN_MARGIN", "INCONCLUSIVE", "DIFFERENT"])
+        self.assertEqual(r["overall"], "DIFFERENT")
+
+    def test_synthetic_data_is_always_flagged(self):
+        r = compare(self.inj, self.beam)
+        self.assertTrue(r["demonstration_only"])
+        self.assertIn("Demonstration only", markdown(r))
+        self.inj["data_origin"], self.beam["data_origin"] = "hardware_injection", "beam_test"
+        self.assertFalse(compare(self.inj, self.beam)["demonstration_only"])
+
+    def test_bad_input_is_rejected(self):
+        for change in ({"failures": 99999}, {"upsets": 0}, {"fluence_per_cm2": 0}, {"design": ""}):
+            bad = copy.deepcopy(self.beam)
+            bad["designs"][0].update(change)
+            with self.assertRaises(ValueError):
+                compare(self.inj, bad)
+        with self.assertRaises(ValueError):
+            compare(self.beam, self.inj)
+        del self.beam["data_origin"]
+        with self.assertRaises(ValueError):
+            compare(self.inj, self.beam)
+
+    def test_designs_are_paired_by_name(self):
+        self.beam["designs"].reverse()
+        self.beam["designs"][0]["design"] = "other"
+        r = compare(self.inj, self.beam)
+        self.assertEqual([d["design"] for d in r["designs"]], ["example-a", "example-b"])
+        self.assertEqual(r["unmatched_designs"], ["example-c", "other"])
+
+
+if __name__ == "__main__":
+    unittest.main()
