@@ -1,29 +1,47 @@
-#!/usr/bin/env python3
-"""Statistical Analysis for Golden-Run Correlation"""
-import numpy as np;from scipy import stats
+"""Statistics for comparing fault injection with beam tests (standard library only)."""
+import math
+from statistics import NormalDist
 
-def pearson_correlation(x,y): r,p=stats.pearsonr(x,y);return float(r),float(p)
-def spearman_correlation(x,y): r,p=stats.spearmanr(x,y);return float(r),float(p)
-def kendall_tau(x,y): t,p=stats.kendalltau(x,y);return float(t),float(p)
-def mean_absolute_error(x,y): return float(np.mean(np.abs(x-y)))
-def root_mean_square_error(x,y): return float(np.sqrt(np.mean((x-y)**2)))
-def confidence_interval_95(d):
-    n=len(d)
-    if n<2: return {"mean":float(np.mean(d)),"lower":float(np.nan),"upper":float(np.nan)}
-    m=float(np.mean(d));se=float(stats.sem(d));ci=stats.t.interval(0.95,df=n-1,loc=m,scale=se)
-    return {"mean":m,"lower":float(ci[0]),"upper":float(ci[1])}
-def bland_altman_analysis(x,y):
-    d=x-y;md=float(np.mean(d));sd=float(np.std(d,ddof=1));u=md+1.96*sd;l=md-1.96*sd
-    w=np.sum((d>=l)&(d<=u));wp=w/len(d)*100 if len(d)>0 else 0
-    return {"mean_diff":md,"std_diff":sd,"upper_loa":u,"lower_loa":l,"within_loa_pct":wp}
-def regression_analysis(x,y):
-    s,i,r,p,se=stats.linregress(x,y);return {"slope":float(s),"intercept":float(i),"r_squared":float(r**2),"p_value":float(p),"std_err":float(se)}
-def kolmogorov_smirnov_test(x,y): s,p=stats.ks_2samp(x,y);return float(s),float(p)
-def cohens_d_effect_size(x,y):
-    nx,ny=len(x),len(y);ps=np.sqrt(((nx-1)*np.std(x,ddof=1)**2+(ny-1)*np.std(y,ddof=1)**2)/(nx+ny-2))
-    return float((np.mean(x)-np.mean(y))/ps) if ps>0 else 0.0
-def fisher_exact_test_detection_agreement(sim,rad):
-    th=99.5;sp=sim>=th;rp=rad>=th;bp=int(np.sum(sp&rp));so=int(np.sum(sp&~rp));ro=int(np.sum(~sp&rp));bf=int(np.sum(~sp&~rp))
-    try: or_,p=stats.fisher_exact([[bp,so],[ro,bf]]);or_=round(or_,4);p=round(p,6)
-    except: or_=None;p=None
-    return {"contingency":{"both_pass":bp,"sim_only":so,"rad_only":ro,"both_fail":bf},"odds_ratio":or_,"p_value":p,"agreement_rate":round((bp+bf)/max(len(sim),1)*100,2)}
+
+def wilson(k, n, confidence=0.95):
+    """Wilson score interval for a proportion."""
+    z = NormalDist().inv_cdf(0.5 + confidence / 2)
+    p, d = k / n, 1 + z * z / n
+    mid = (p + z * z / (2 * n)) / d
+    half = z / d * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return max(0.0, mid - half), min(1.0, mid + half)
+
+
+def difference_interval(k1, n1, k2, n2, confidence=0.95):
+    """Newcombe interval for p1 - p2 (usable with zero counts)."""
+    p1, p2 = k1 / n1, k2 / n2
+    l1, u1 = wilson(k1, n1, confidence)
+    l2, u2 = wilson(k2, n2, confidence)
+    return (p1 - p2 - math.hypot(p1 - l1, u2 - p2),
+            p1 - p2 + math.hypot(u1 - p1, p2 - l2))
+
+
+def _poisson_cdf(k, mean):
+    if mean == 0:
+        return 1.0
+    return math.fsum(math.exp(i * math.log(mean) - mean - math.lgamma(i + 1)) for i in range(k + 1))
+
+
+def poisson_interval(k, confidence=0.95):
+    """Exact (Garwood) interval for a Poisson mean."""
+    tail = (1 - confidence) / 2
+
+    def solve(count, target):  # the cdf decreases with the mean
+        lo, hi = 0.0, count + 10 * math.sqrt(count + 1) + 20
+        for _ in range(100):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if _poisson_cdf(count, mid) > target else (lo, mid)
+        return (lo + hi) / 2
+
+    return (0.0 if k == 0 else solve(k - 1, 1 - tail)), solve(k, tail)
+
+
+def cross_section(events, fluence, confidence=0.95):
+    """Events per unit fluence (cm^2), with counting uncertainty only."""
+    lo, hi = poisson_interval(events, confidence)
+    return events / fluence, lo / fluence, hi / fluence

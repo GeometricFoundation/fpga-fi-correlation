@@ -1,14 +1,13 @@
 .DEFAULT_GOAL := help
-RESULTS := ./correlation_results
-correlate: ## Run correlation with sample data
-    python3 correlation_engine.py --simulated sample_data/simulated_results.json --radiation sample_data/radiation_results.json --output $(RESULTS)
-test: ## Run tests
-    python3 -m pytest tests/ -v
-dashboard: ## Start dashboard on :8081
-    python3 dashboard_server.py --port 8081 --output-dir $(RESULTS)
-install: ## Install deps
-    pip install -r requirements.txt
-clean: ## Remove results
-    rm -rf $(RESULTS)/*.json $(RESULTS)/*.html
-help: ## Show help
-    @grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN{FS=":.*?## "}{printf "\033[36m%-18s\033[0m %s\n",$$1,$$2}'
+PYTHON ?= python3
+
+test: ## Run the tests
+	$(PYTHON) -m unittest discover -s tests -v
+
+correlate: ## Compare the two synthetic example files
+	$(PYTHON) correlation_engine.py --injection sample_data/simulated_results.json --beam sample_data/radiation_results.json
+
+help: ## Show this help
+	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "%-10s %s\n",$$1,$$2}'
+
+.PHONY: test correlate help

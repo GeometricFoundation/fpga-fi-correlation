@@ -1,19 +1,31 @@
-#!/usr/bin/env python3
-"""Correlation Report Generator"""
-from pathlib import Path;from datetime import datetime,timezone
-class CorrelationReportGenerator:
-    def __init__(self,r): self.R=r;self.rid=r.get("run_id","?")
-    def generate(self,path):
-        path.parent.mkdir(parents=True,exist_ok=True);path.write_text(self._html())
-    def _html(self):
-        r=self.R;c=r.get("correlation",{});a=r.get("agreement",{});cert=r.get("certification_assessment",{});t=r.get("statistical_tests",{})
-        v=cert.get("overall_verdict","?");crit=cert.get("criteria",{})
-        rows="\n".join(f'<tr><td>{k.replace("_"," ").title()}</td><td style="font-family:monospace">{v2.get("value","?")}</td><td style="font-family:monospace">{v2.get("threshold","?")}</td><td><span style="color:{"#34d399" if v2["score"]in("PASS","EXCELLENT") else "#f87171"}">{v2["score"]}</span></td></tr>' for k,v2 in crit.items())
-        return f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Correlation Report {self.rid}</title><style>*{{margin:0;padding:0;box-sizing:border-box}}body{{background:#09090b;color:#e4e4e7;font-family:system-ui;max-width:1000px;margin:auto;padding:24px}}h1{{color:#fafafa;font-size:1.3rem}}h2{{color:#a1a1aa;margin:20px 0 8px;border-bottom:1px solid #27272a}}table{{width:100%;border-collapse:collapse;font-size:.8rem;margin:8px 0}}th{{text-align:left;color:#a1a1aa;padding:8px;border-bottom:1px solid #27272a}}td{{padding:8px;border-bottom:1px solid #1c1c1e}}.card{{background:rgba(24,24,27,.6);border:1px solid #27272a;border-radius:10px;padding:20px;margin-bottom:16px}}.big{{font-size:1.8rem;font-weight:700;font-family:monospace}}.green{{color:#34d399}}.amber{{color:#fbbf24}}.red{{color:#f87171}}.blue{{color:#60a5fa}}.purple{{color:#a78bfa}}</style></head><body>
-<h1>Golden-Run Correlation Report</h1><p style="color:#71717a;font-size:.8rem">{datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")} · {self.rid}</p>
-<div class="card" style="border-left:3px solid {"#10b981" if "READY" in v or v=="PASS" else "#fbbf24" if "CONDITIONAL" in v else "#ef4444"}"><h2 style="margin:0;border:0">Verdict: <span class="{"green" if "READY" in v or v=="PASS" else "amber" if "CONDITIONAL" in v else "red"}">{v.replace("_"," ")}</span></h2><p style="color:#a1a1aa;font-size:.85rem;margin-top:8px">{cert.get("recommendation","")}</p></div>
-<h2>Correlation</h2><div class="card"><table><tr><th>Metric</th><th>Value</th><th>p-value</th></tr><tr><td>Pearson r</td><td class="big green">{c.get("pearson",{{}}).get("r","—")}</td><td>{c.get("pearson",{{}}).get("p_value","—")}</td></tr><tr><td>Spearman rho</td><td class="big blue">{c.get("spearman",{{}}).get("rho","—")}</td><td>{c.get("spearman",{{}}).get("p_value","—")}</td></tr><tr><td>R-squared</td><td class="big purple">{c.get("regression",{{}}).get("r_squared","—")}</td><td>Slope={c.get("regression",{{}}).get("slope","—")} (ideal=1.0)</td></tr></table></div>
-<h2>Agreement</h2><div class="card"><table><tr><th>Metric</th><th>Value</th></tr><tr><td>MAE</td><td class="big">{a.get("mean_absolute_error","—")}%</td></tr><tr><td>RMSE</td><td class="big">{a.get("root_mean_square_error","—")}%</td></tr><tr><td>BA Bias</td><td class="big">{a.get("bland_altman",{{}}).get("mean_difference","—")}%</td></tr><tr><td>BA LOA</td><td>[{a.get("bland_altman",{{}}).get("lower_loa","—")}, {a.get("bland_altman",{{}}).get("upper_loa","—")}]</td></tr><tr><td>Cohen's d</td><td>{a.get("cohens_d","—")}</td></tr></table></div>
-<h2>Statistical Tests</h2><div class="card"><table><tr><td>KS test</td><td>D={t.get("ks",{{}}).get("stat","—")}, p={t.get("ks",{{}}).get("p","—")}</td><td>{"Same dist" if t.get("ks",{{}}).get("equal") else "Different" if t.get("ks",{{}}).get("equal") is not None else ""}</td></tr><tr><td>Mean diff CI</td><td>[{t.get("ci",{{}}).get("lower","—")}, {t.get("ci",{{}}).get("upper","—")}]</td><td>{"Includes 0" if t.get("ci",{{}}).get("includes_zero") else "Excludes 0"}</td></tr></table></div>
-<h2>Certification Criteria</h2><div class="card"><table><tr><th>Criterion</th><th>Value</th><th>Threshold</th><th>Score</th></tr>{rows}</table></div>
-<footer style="text-align:center;padding:20px;color:#52525b;font-size:.7rem;border-top:1px solid #27272a;margin-top:24px">Golden-Run Correlation Engine · FPGA FI Framework v2.4.1</footer></body></html>"""
+"""Markdown report."""
+
+
+def _pct(x):
+    return f"{100 * x:.2f}%"
+
+
+def _range(pair):
+    return f"{100 * pair[0]:.2f} to {100 * pair[1]:.2f}%"
+
+
+def markdown(r):
+    out = ["# Fault injection compared with beam test", ""]
+    if r["demonstration_only"]:
+        out += ["> **Demonstration only.** At least one input is not real measurement data, "
+                "so this report says nothing about any device.", ""]
+    out += [f"Overall: **{r['overall']}** (margin {_pct(r['margin'])}, confidence {_pct(r['confidence'])})", "",
+            f"Data origin: injection = {r['data_origin']['injection']}, beam = {r['data_origin']['beam']}", "",
+            "| Design | Injection: failures per upset | Beam: failures per upset | Difference interval "
+            "| Failure cross-section (cm²) | Result |", "|---|---|---|---|---|---|"]
+    for d in r["designs"]:
+        lo, hi = d["beam_failure_cross_section_interval"]
+        out.append(f"| {d['design']} | {_pct(d['injection_failure_rate'])} ({_range(d['injection_interval'])}) "
+                   f"| {_pct(d['beam_failure_rate'])} ({_range(d['beam_interval'])}) "
+                   f"| {_range(d['difference_interval'])} "
+                   f"| {d['beam_failure_cross_section_cm2']:.2e} ({lo:.2e} to {hi:.2e}) | {d['result']} |")
+    if r["unmatched_designs"]:
+        out += ["", "Not compared (present in one file only): " + ", ".join(r["unmatched_designs"])]
+    out += ["", "Intervals cover counting statistics only, not dosimetry or test setup uncertainty. "
+            "This report is not certification evidence.", ""]
+    return "\n".join(out)
