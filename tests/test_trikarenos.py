@@ -11,10 +11,11 @@ from statistical_analysis import difference_interval  # noqa: E402
 
 
 class Trikarenos(unittest.TestCase):
-    def setUp(self):
-        self.data = load()
-        self.result = analyse(self.data)
-        self.beams = {b["beam"]: b for b in self.result["beams"]}
+    @classmethod
+    def setUpClass(cls):
+        cls.data = load()
+        cls.result = analyse(cls.data)
+        cls.beams = {b["beam"]: b for b in cls.result["beams"]}
 
     def test_tables_add_up(self):
         i = self.data["injection"]
