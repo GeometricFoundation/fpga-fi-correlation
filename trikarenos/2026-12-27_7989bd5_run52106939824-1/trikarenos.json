@@ -1,0 +1,135 @@
+{
+  "schema": "fpga-fi-trikarenos/v1",
+  "source": {
+    "title": "Trikarenos: Design and Experimental Characterization of a Fault-Tolerant 28nm RISC-V-based SoC",
+    "authors": "M. Rogenmoser, P. Wiese, B. Endres Forlin, F. K. Gürkaynak, P. Rech, A. Menicucci, M. Ottavi, L. Benini",
+    "url": "https://arxiv.org/abs/2407.05938v2",
+    "published_in": "accepted in IEEE Transactions on Nuclear Science",
+    "note": "Numbers transcribed from the article on 2026-12-27. The injections and the beam tests were made by its authors, not by this project."
+  },
+  "data_origin": {
+    "injection": "simulation",
+    "beam": "beam_test"
+  },
+  "margin": 0.05,
+  "confidence": 0.95,
+  "injection": {
+    "failures": 904,
+    "tcls": 12283,
+    "failure_share": 0.0685523621748692,
+    "failure_share_interval": [
+      0.0643639453909107,
+      0.07299207275826652
+    ]
+  },
+  "events_needed": 172,
+  "beams": [
+    {
+      "beam": "neutrons",
+      "tcls": 13,
+      "failures": 0,
+      "failure_share": 0.0,
+      "failure_share_interval": [
+        1.3877787807814457e-17,
+        0.2280953723541983
+      ],
+      "difference_interval": [
+        -0.15958146198226125,
+        0.07299207275826652
+      ],
+      "failures_predicted_from_tcls": 0.9567695188471872,
+      "p_value": 1.0,
+      "result": "INCONCLUSIVE",
+      "cross_sections_cm2": {
+        "sram_errors": [
+          2.7305232558139536e-08,
+          2.6916150816849652e-08,
+          2.769853152110178e-08
+        ],
+        "tcls": [
+          1.8895348837209302e-11,
+          1.0060977457854384e-11,
+          3.2311621974068135e-11
+        ],
+        "crashes": [
+          0.0,
+          0.0,
+          5.361743392607464e-12
+        ]
+      },
+      "flip_flop_cross_section_cm2": [
+        7.353058526626627e-15,
+        3.915193983452311e-15,
+        1.2573954019715685e-14
+      ],
+      "sram_bit_cross_section_cm2": [
+        1.0683199587363037e-14,
+        1.05309709663781e-14,
+        1.0837078200551266e-14
+      ],
+      "fluence_needed_per_cm2": 9102769230769.23
+    },
+    {
+      "beam": "protons",
+      "tcls": 11,
+      "failures": 1,
+      "failure_share": 0.08333333333333333,
+      "failure_share_interval": [
+        0.014865094404917123,
+        0.3538799111411169
+      ],
+      "difference_interval": [
+        -0.2853599681236004,
+        0.05383105965263356
+      ],
+      "failures_predicted_from_tcls": 0.8095742082553122,
+      "p_value": 0.5735173697855087,
+      "result": "INCONCLUSIVE",
+      "cross_sections_cm2": {
+        "sram_errors": [
+          2.8347079037800688e-09,
+          2.773861600689076e-09,
+          2.8965525158240444e-09
+        ],
+        "tcls": [
+          3.780068728522337e-12,
+          1.8869966897721085e-12,
+          6.7635871179731805e-12
+        ],
+        "crashes": [
+          3.436426116838488e-13,
+          8.700277657831561e-15,
+          1.914654086233298e-12
+        ]
+      },
+      "flip_flop_cross_section_cm2": [
+        1.4710004475154723e-15,
+        7.343181234167828e-16,
+        2.6320261328258128e-15
+      ],
+      "sram_bit_cross_section_cm2": [
+        1.1090823066046567e-15,
+        1.0852761295764928e-15,
+        1.1332790730105842e-15
+      ],
+      "fluence_needed_per_cm2": 41710000000000.0
+    },
+    {
+      "beam": "both beams",
+      "tcls": 24,
+      "failures": 1,
+      "failure_share": 0.04,
+      "failure_share_interval": [
+        0.007096233501987251,
+        0.19544063736193729
+      ],
+      "difference_interval": [
+        -0.1269446943202344,
+        0.06175430307928134
+      ],
+      "failures_predicted_from_tcls": 1.7663437271024993,
+      "p_value": 1.0,
+      "result": "INCONCLUSIVE"
+    }
+  ]
+}
