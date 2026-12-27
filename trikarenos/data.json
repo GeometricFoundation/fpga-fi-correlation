@@ -1,0 +1,54 @@
+{
+  "source": {
+    "title": "Trikarenos: Design and Experimental Characterization of a Fault-Tolerant 28nm RISC-V-based SoC",
+    "authors": "M. Rogenmoser, P. Wiese, B. Endres Forlin, F. K. Gürkaynak, P. Rech, A. Menicucci, M. Ottavi, L. Benini",
+    "url": "https://arxiv.org/abs/2407.05938v2",
+    "published_in": "accepted in IEEE Transactions on Nuclear Science",
+    "note": "Numbers transcribed from the article on 2026-12-27. The injections and the beam tests were made by its authors, not by this project."
+  },
+  "flip_flops": 20921,
+  "sram_bits": 2555904,
+  "injection": {
+    "data_origin": "simulation",
+    "tables": "IV and V",
+    "injected": 100000,
+    "correct": 18958,
+    "tcls": 12283,
+    "latent_non_propagating": 61514,
+    "latent_propagating": 6341,
+    "timeout": 822,
+    "exception": 42,
+    "incorrect": 40,
+    "modules": {
+      "interconnect": {"injected": 5176, "functional_errors": 661},
+      "debug module": {"injected": 7379, "functional_errors": 165},
+      "peripherals": {"injected": 41867, "functional_errors": 51},
+      "cores and voters": {"injected": 35934, "functional_errors": 21},
+      "memory": {"injected": 9644, "functional_errors": 6}
+    }
+  },
+  "beams": {
+    "neutrons": {
+      "data_origin": "beam_test",
+      "table": "II",
+      "facility": "ChipIR, atmospheric-like spectrum",
+      "fluence_per_cm2": 6.88e11,
+      "sram_errors": 18786,
+      "tcls": 13,
+      "crashes": 0,
+      "miscalculations": 0,
+      "published_upper_bounds_cm2": {"sram_errors": 2.77e-8, "tcls": 3.23e-11, "crashes": 5.36e-12}
+    },
+    "protons": {
+      "data_origin": "beam_test",
+      "table": "III",
+      "facility": "HollandPTC, 200 MeV",
+      "fluence_per_cm2": 2.91e12,
+      "sram_errors": 8249,
+      "tcls": 11,
+      "crashes": 1,
+      "miscalculations": 0,
+      "published_upper_bounds_cm2": {"sram_errors": 2.89e-9, "tcls": 6.76e-12, "crashes": 1.91e-12}
+    }
+  }
+}
